@@ -1,0 +1,15 @@
+2026-05-20 18:28:25,563 - __main__ - INFO - Text Search Agent started, log file: D:\InkSearch\InkSearch\Text Search Agent\logs\text_search_2026-05-20_18-28-25.log
+2026-05-20 18:28:25,563 - __main__ - INFO - Keyword: 宿禽激湍图, Search type: SOURCE
+2026-05-20 18:28:25,563 - __main__ - INFO - Starting text search for: 宿禽激湍图 (type: SOURCE)
+2026-05-20 18:28:26,005 - tools.ltfc_search - WARNING - Playwright search failed (BrowserType.launch: Executable doesn't exist at C:\Users\朱可文0405\AppData\Local\ms-playwright\chromium_headless_shell-1223\chrome-headless-shell-win64\chrome-headless-shell.exe
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     playwright install                                     ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝), falling back to HTTP
+2026-05-20 18:28:26,015 - tools.ltfc_search - INFO - HTTP search: https://g2.ltfc.net/search?keyword=%E5%AE%BF%E7%A6%BD%E6%BF%80%E6%B9%8D%E5%9B%BE&searchType=SOURCE
+2026-05-20 18:28:37,957 - __main__ - INFO - Search completed, found 0 results
+2026-05-20 18:28:37,970 - __main__ - INFO - Results saved to: D:\InkSearch\InkSearch\Text Search Agent\logs\search_result_2026-05-20_18-28-37.json

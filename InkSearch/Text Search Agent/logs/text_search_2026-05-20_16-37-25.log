@@ -1,0 +1,113 @@
+2026-05-20 16:37:25,819 - __main__ - INFO - Text Search Agent started, log file: Text Search Agent\logs\text_search_2026-05-20_16-37-25.log
+2026-05-20 16:37:25,819 - __main__ - INFO - Keyword: 清明上河图, Search type: SOURCE
+2026-05-20 16:37:25,819 - __main__ - INFO - Starting text search for: 清明上河图 (type: SOURCE)
+2026-05-20 16:37:25,912 - tools.ltfc_search - WARNING - Playwright search failed ([WinError 5] 拒绝访问。), falling back to HTTP
+2026-05-20 16:37:25,913 - tools.ltfc_search - INFO - HTTP search: https://g2.ltfc.net/search?keyword=%E6%B8%85%E6%98%8E%E4%B8%8A%E6%B2%B3%E5%9B%BE&searchType=SOURCE
+2026-05-20 16:37:27,974 - tools.ltfc_search - ERROR - HTTP search failed: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>
+2026-05-20 16:37:27,976 - __main__ - INFO - Search completed, found 0 results
+2026-05-20 16:37:27,977 - tools.ltfc_search - WARNING - Playwright search failed ([WinError 5] 拒绝访问。), falling back to HTTP
+2026-05-20 16:37:27,977 - tools.ltfc_search - INFO - HTTP search: https://g2.ltfc.net/search?keyword=%E6%B8%85%E6%98%8E%E4%B8%8A%E6%B2%B3%E5%9B%BE&searchType=SOURCE
+2026-05-20 16:37:30,047 - tools.ltfc_search - ERROR - HTTP search failed: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>
+2026-05-20 16:37:30,050 - __main__ - INFO - Results saved to: D:\InkSearch\InkSearch\Text Search Agent\logs\search_result_2026-05-20_16-37-30.json
+2026-05-20 16:37:30,057 - asyncio - ERROR - Future exception was never retrieved
+future: <Future finished exception=PermissionError(13, '拒绝访问。', None, 5, None)>
+Traceback (most recent call last):
+  File "D:\InkSearch\InkSearch\Text Search Agent\tools\ltfc_search.py", line 95, in search
+    return self._search_with_playwright(keyword, search_type)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\InkSearch\InkSearch\Text Search Agent\tools\ltfc_search.py", line 139, in _search_with_playwright
+    self._ensure_browser()
+  File "D:\InkSearch\InkSearch\Text Search Agent\tools\ltfc_search.py", line 58, in _ensure_browser
+    self._playwright = sync_playwright().start()
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\site-packages\playwright\sync_api\_context_manager.py", line 84, in start
+    return self.__enter__()
+           ^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\site-packages\playwright\sync_api\_context_manager.py", line 77, in __enter__
+    dispatcher_fiber.switch()
+  File "D:\python11\Lib\site-packages\playwright\sync_api\_context_manager.py", line 56, in greenlet_main
+    self._loop.run_until_complete(self._connection.run_as_sync())
+  File "D:\python11\Lib\asyncio\base_events.py", line 650, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\site-packages\playwright\_impl\_connection.py", line 303, in run_as_sync
+    await self.run()
+  File "D:\python11\Lib\site-packages\playwright\_impl\_connection.py", line 312, in run
+    await self._transport.connect()
+  File "D:\python11\Lib\site-packages\playwright\_impl\_transport.py", line 133, in connect
+    raise exc
+  File "D:\python11\Lib\site-packages\playwright\_impl\_transport.py", line 120, in connect
+    self._proc = await asyncio.create_subprocess_exec(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\subprocess.py", line 218, in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\base_events.py", line 1680, in subprocess_exec
+    transport = await self._make_subprocess_transport(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\windows_events.py", line 394, in _make_subprocess_transport
+    transp = _WindowsSubprocessTransport(self, protocol, args, shell,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\base_subprocess.py", line 36, in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+  File "D:\python11\Lib\asyncio\windows_events.py", line 910, in _start
+    self._proc = windows_utils.Popen(
+                 ^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\windows_utils.py", line 136, in __init__
+    stdin_rh, stdin_wh = pipe(overlapped=(False, True), duplex=True)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\windows_utils.py", line 63, in pipe
+    h2 = _winapi.CreateFile(
+         ^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。
+2026-05-20 16:37:30,065 - asyncio - ERROR - Future exception was never retrieved
+future: <Future finished exception=PermissionError(13, '拒绝访问。', None, 5, None)>
+Traceback (most recent call last):
+  File "D:\InkSearch\InkSearch\Text Search Agent\tools\ltfc_search.py", line 95, in search
+    return self._search_with_playwright(keyword, search_type)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\InkSearch\InkSearch\Text Search Agent\tools\ltfc_search.py", line 139, in _search_with_playwright
+    self._ensure_browser()
+  File "D:\InkSearch\InkSearch\Text Search Agent\tools\ltfc_search.py", line 58, in _ensure_browser
+    self._playwright = sync_playwright().start()
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\site-packages\playwright\sync_api\_context_manager.py", line 84, in start
+    return self.__enter__()
+           ^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\site-packages\playwright\sync_api\_context_manager.py", line 77, in __enter__
+    dispatcher_fiber.switch()
+  File "D:\python11\Lib\site-packages\playwright\sync_api\_context_manager.py", line 56, in greenlet_main
+    self._loop.run_until_complete(self._connection.run_as_sync())
+  File "D:\python11\Lib\asyncio\base_events.py", line 650, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\site-packages\playwright\_impl\_connection.py", line 303, in run_as_sync
+    await self.run()
+  File "D:\python11\Lib\site-packages\playwright\_impl\_connection.py", line 312, in run
+    await self._transport.connect()
+  File "D:\python11\Lib\site-packages\playwright\_impl\_transport.py", line 133, in connect
+    raise exc
+  File "D:\python11\Lib\site-packages\playwright\_impl\_transport.py", line 120, in connect
+    self._proc = await asyncio.create_subprocess_exec(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\subprocess.py", line 218, in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\base_events.py", line 1680, in subprocess_exec
+    transport = await self._make_subprocess_transport(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\windows_events.py", line 394, in _make_subprocess_transport
+    transp = _WindowsSubprocessTransport(self, protocol, args, shell,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\base_subprocess.py", line 36, in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+  File "D:\python11\Lib\asyncio\windows_events.py", line 910, in _start
+    self._proc = windows_utils.Popen(
+                 ^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\windows_utils.py", line 136, in __init__
+    stdin_rh, stdin_wh = pipe(overlapped=(False, True), duplex=True)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python11\Lib\asyncio\windows_utils.py", line 63, in pipe
+    h2 = _winapi.CreateFile(
+         ^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。

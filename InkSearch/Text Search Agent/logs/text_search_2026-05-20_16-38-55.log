@@ -1,0 +1,18 @@
+2026-05-20 16:38:55,204 - __main__ - INFO - Text Search Agent started, log file: Text Search Agent\logs\text_search_2026-05-20_16-38-55.log
+2026-05-20 16:38:55,204 - __main__ - INFO - Keyword: 清明上河图, Search type: SOURCE
+2026-05-20 16:38:55,204 - __main__ - INFO - Starting text search for: 清明上河图 (type: SOURCE)
+2026-05-20 16:38:56,166 - tools.ltfc_search - WARNING - Playwright search failed (BrowserType.launch: Executable doesn't exist at C:\Users\朱可文0405\AppData\Local\ms-playwright\chromium_headless_shell-1208\chrome-headless-shell-win64\chrome-headless-shell.exe
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     playwright install                                     ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝), falling back to HTTP
+2026-05-20 16:38:56,166 - tools.ltfc_search - INFO - HTTP search: https://g2.ltfc.net/search?keyword=%E6%B8%85%E6%98%8E%E4%B8%8A%E6%B2%B3%E5%9B%BE&searchType=SOURCE
+2026-05-20 16:39:07,271 - __main__ - INFO - Search completed, found 1 results
+2026-05-20 16:39:07,271 - tools.ltfc_search - WARNING - Playwright search failed (It looks like you are using Playwright Sync API inside the asyncio loop.
+Please use the Async API instead.), falling back to HTTP
+2026-05-20 16:39:07,271 - tools.ltfc_search - INFO - HTTP search: https://g2.ltfc.net/search?keyword=%E6%B8%85%E6%98%8E%E4%B8%8A%E6%B2%B3%E5%9B%BE&searchType=SOURCE
+2026-05-20 16:39:18,592 - __main__ - INFO - Results saved to: D:\InkSearch\InkSearch\Text Search Agent\logs\search_result_2026-05-20_16-39-18.json

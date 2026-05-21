@@ -1,0 +1,9 @@
+2026-05-20 17:46:09,696 - __main__ - INFO - Text Search Agent started, log file: Text Search Agent\logs\text_search_2026-05-20_17-46-09.log
+2026-05-20 17:46:09,696 - __main__ - INFO - Keyword: 宿禽激湍图, Search type: SOURCE
+2026-05-20 17:46:09,696 - __main__ - INFO - Starting text search for: 宿禽激湍图 (type: SOURCE)
+2026-05-20 17:46:10,677 - tools.ltfc_search - INFO - Playwright search: https://g2.ltfc.net/search?keyword=%E5%AE%BF%E7%A6%BD%E6%BF%80%E6%B9%8D%E5%9B%BE&searchType=SOURCE
+2026-05-20 17:46:33,899 - tools.ltfc_search - INFO - Found 328 elements with selector: [class*='item']
+2026-05-20 17:46:35,609 - __main__ - INFO - Search completed, found 215 results
+2026-05-20 17:46:35,653 - tools.ltfc_search - INFO - Playwright search: https://g2.ltfc.net/search?keyword=%E5%AE%BF%E7%A6%BD%E6%BF%80%E6%B9%8D%E5%9B%BE&searchType=SOURCE
+2026-05-20 17:46:59,437 - tools.ltfc_search - INFO - Found 328 elements with selector: [class*='item']
+2026-05-20 17:47:01,373 - __main__ - INFO - Results saved to: D:\InkSearch\InkSearch\Text Search Agent\logs\search_result_2026-05-20_17-47-01.json

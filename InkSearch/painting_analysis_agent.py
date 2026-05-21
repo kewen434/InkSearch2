@@ -8,7 +8,8 @@ from PIL import Image
 import io
 import datetime
 from typing import Dict, Any, Optional
-import openai
+# OpenAI API 暂停使用。当前页面改为通过豆包 API 按画作名称补充检索信息。
+# import openai
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -21,14 +22,20 @@ class PaintingAnalysisAgent:
         self.setup_openai()
 
     def setup_openai(self):
-        """设置OpenAI API"""
-        self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
-        if not self.api_key:
-            self.logger.warning("No API key found, using mock analysis")
-            self.use_mock = True
-        else:
-            self.client = openai.OpenAI(api_key=self.api_key)
-            self.use_mock = False
+        """OpenAI API 已禁用，保留 mock 分析作为后备。"""
+        self.api_key = ""
+        self.client = None
+        self.use_mock = True
+        self.logger.info("OpenAI API disabled; using mock painting analysis")
+
+        # OpenAI API 暂停使用：
+        # self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        # if not self.api_key:
+        #     self.logger.warning("No API key found, using mock analysis")
+        #     self.use_mock = True
+        # else:
+        #     self.client = openai.OpenAI(api_key=self.api_key)
+        #     self.use_mock = False
 
     def analyze_painting(self, image_path: str, painting_name: str, description: str) -> Dict[str, Any]:
         """

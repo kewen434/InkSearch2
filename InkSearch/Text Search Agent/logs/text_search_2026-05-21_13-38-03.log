@@ -1,0 +1,7 @@
+2026-05-21 13:38:03,265 - __main__ - INFO - Text Search Agent started, log file: D:\InkSearch\InkSearch\Text Search Agent\logs\text_search_2026-05-21_13-38-03.log
+2026-05-21 13:38:03,266 - __main__ - INFO - Keyword: 富春山居图, Search type: SOURCE
+2026-05-21 13:38:03,266 - __main__ - INFO - Starting text search for: 富春山居图 (type: SOURCE)
+2026-05-21 13:38:04,698 - tools.ltfc_search - INFO - Playwright search: https://ltfc.net/search?keyword=%E5%AF%8C%E6%98%A5%E5%B1%B1%E5%B1%85%E5%9B%BE&searchType=SOURCE
+2026-05-21 13:38:16,596 - tools.ltfc_search - INFO - Found 18 elements with selector: [class*='item']
+2026-05-21 13:38:16,733 - __main__ - INFO - Search completed, found 16 results
+2026-05-21 13:38:16,800 - __main__ - INFO - Results saved to: D:\InkSearch\InkSearch\Text Search Agent\logs\search_result_2026-05-21_13-38-16.json

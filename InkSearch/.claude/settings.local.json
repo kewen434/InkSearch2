@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/Scripts/python)",
+      "Bash(.venv/Scripts/python -m playwright install chromium)",
+      "Bash(mkdir -p \"d:/InkSearch/InkSearch/Text Search Agent/tools\" \"d:/InkSearch/InkSearch/Text Search Agent/logs\")"
+    ],
+    "additionalDirectories": [
+      "d:\\InkSearch\\InkSearch\\Text Search Agent"
+    ]
+  }
+}
