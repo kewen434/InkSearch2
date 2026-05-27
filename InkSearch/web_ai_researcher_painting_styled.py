@@ -5,6 +5,7 @@ import base64
 from typing import Dict, Any, List, Optional
 from PIL import Image
 import requests
+import markdown
 import streamlit as st
 
 try:
@@ -341,6 +342,7 @@ def extract_doubao_response_text(data: Any) -> str:
             parts.append(text)
     return "\n".join(parts)
 
+###豆包检索###
 
 def search_doubao_resources(painting_name: str) -> str:
     keyword = painting_name.strip()
@@ -350,7 +352,7 @@ def search_doubao_resources(painting_name: str) -> str:
         return "豆包搜索失败：未配置 ARK_API_KEY 或 DOUBAO_API_KEY。"
 
     prompt = f"""
-请围绕古代书画作品「{keyword}」整理可用于鉴赏与检索的资料。
+请围绕中国古代书画作品「{keyword}」搜集整理可用于该画作修复的参考资料。
 
 要求：
 1. 优先说明作品名称、作者、朝代、题材、收藏机构、材质形制等基础信息。
@@ -488,114 +490,23 @@ def generate_detailed_report(analysis_result: Dict[str, Any]) -> str:
 st.set_page_config(page_title="InkSearch", page_icon="🖼", layout="wide", initial_sidebar_state="collapsed")
 
 # ---------- 自定义主题 CSS ----------
-st.markdown("""
-<style>
-.stApp { background-color: #353535; color: #FFFFFF; }
-section[data-testid="stSidebar"] { display: none !important; }
-.inksearch-title { font-family: 'Georgia', 'Times New Roman', serif; font-size:36px; font-weight:bold; color:#D4AF37; text-align:center; margin:10px 0 30px 0; letter-spacing:4px; }
+_css_path = os.path.join(os.path.dirname(__file__), "static", "style.css")
+with open(_css_path, encoding="utf-8") as _f:
+    _css = _f.read()
 
-[data-testid="stFileUploader"] {
-    background-color: #43413F;
-    border: 2px dashed #D4AF37;
-    padding:20px 20px;
-    margin-bottom: 20px;
-}
-[data-testid="stFileUploader"] label {
-    color: #FFFFFF;
-    font-weight: bold;
-    font-size: 16px;
-}
+_upload_img = os.path.join(os.path.dirname(__file__), "static", "images", "upload.png")
+if os.path.exists(_upload_img):
+    with open(_upload_img, "rb") as _img_f:
+        _img_b64 = base64.b64encode(_img_f.read()).decode()
+    _css += (
+        f'\n[data-testid="stFileUploader"]::before {{'
+        f' content: url("data:image/png;base64,{_img_b64}");'
+        f' position: absolute; top: 35%; left: 50%;'
+        f' transform: translate(-50%, -50%);'
+        f' pointer-events: none; z-index: 1; }}'
+    )
 
-.stTextInput > div > div > input,
-.stTextArea > div > div > textarea {
-    background-color:#4D4B4A;
-    border: 1px solid #D4AF37 !important;
-    border-radius: 6px !important;
-    color: #FFFFFF !important;
-}
-.stTextInput > div > div > input::placeholder,
-.stTextArea > div > div > textarea::placeholder { color: #666666 !important; }
-.stTextInput label, .stTextArea label { color: #FFFFFF !important; font-weight: bold; }
-
-.stButton > button {
-    background-color: #FADC9F !important;
-    color: #000000 !important;
-    border: none !important;
-    border-radius: 6px !important;
-    font-size: 18px !important;
-    width: 740px;
-    padding: 12px 0;
-}
-.stButton > button:hover { background-color: #C9A93F !important; }
-
-.status-indicator { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; background-color:#4CAF50; }
-#MainMenu { visibility: hidden; }
-footer { visibility: hidden; }
-header { visibility: hidden; }
-
-[data-testid="stVerticalBlock"]:has(.input-form-marker):not(:has([data-testid="stVerticalBlock"]:has(.input-form-marker))) {
-    background-color: #43413F !important;
-    border: 2px solid #D4D3D3 !important;
-    padding: 10px 20px 20px 20px !important;
-}
-
-.result-box {
-    background-color: #43413F;
-    border: 1px solid #D4D3D3;
-    border-radius: 8px;
-    height: 750px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 20px 20px 72px 20px;
-    position: relative;
-    color: #FFFFFF;
-    font-size: 14px;
-    line-height: 1.6;
-}
-.result-box-full {
-    background-color: #43413F;
-    border: 1px solid #D4D3D3;
-    border-radius: 8px;
-    max-height: 80vh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 20px;
-    color: #FFFFFF;
-    font-size: 14px;
-    line-height: 1.6;
-}
-.result-box::-webkit-scrollbar,
-.result-box-full::-webkit-scrollbar {
-    width: 10px;
-}
-.result-box::-webkit-scrollbar-track,
-.result-box-full::-webkit-scrollbar-track {
-    background: #3B3938;
-}
-.result-box::-webkit-scrollbar-thumb,
-.result-box-full::-webkit-scrollbar-thumb {
-    background: #D4AF37;
-    border-radius: 8px;
-}
-.result-box::-webkit-scrollbar-thumb:hover,
-.result-box-full::-webkit-scrollbar-thumb:hover {
-    background: #FADC9F;
-}
-.full-btn {
-    position: absolute;
-    bottom: 12px;
-    right: 16px;
-    background-color: #FADC9F;
-    color: #000000;
-    border: none;
-    border-radius: 6px;
-    padding: 8px 16px;
-    font-size: 14px;
-    cursor: pointer;
-}
-.full-btn:hover { background-color: #C9A93F; }
-</style>
-""", unsafe_allow_html=True)
+st.markdown(f"<style>\n{_css}\n</style>", unsafe_allow_html=True)
 
 # UI
 st.markdown('<div class="inksearch-title">INKSEARCH</div>', unsafe_allow_html=True)
@@ -603,15 +514,33 @@ st.markdown('<div class="inksearch-title">INKSEARCH</div>', unsafe_allow_html=Tr
 left, right = st.columns([1, 1])
 
 with left:
-    uploaded_file = st.file_uploader("上传古画图片", type=["png", "jpg", "jpeg", "bmp", "webp"])
+    uploaded_file = st.file_uploader("", type=["png", "jpg", "jpeg", "bmp", "webp"], label_visibility="collapsed")
 
     if uploaded_file is not None:
         st.image(uploaded_file, use_container_width=True)
 
-    with st.container():
-        st.markdown('<div class="input-form-marker"></div>', unsafe_allow_html=True)
-        painting_name = st.text_input("作品名称", placeholder="请输入古画名称")
-        description = st.text_area("作品描述", placeholder="请输入对古画的描述", height=100)
+    #with st.container():
+        #st.markdown('<div class="input-form-marker"></div>', unsafe_allow_html=True)
+        #painting_name = st.text_input("作品名称", placeholder="请输入古画名称")
+        #description = st.text_area("作品描述", placeholder="请输入对古画的描述", height=100)
+        
+        st.markdown("""
+    <style>
+    .input-box-wrap {
+        border: 2px #AEAEAE solid; /* 边框颜色粗细 */
+        background-color: #43413F;  /* 背景底色 */
+        border-radius: 8px;
+        padding: 15px;
+        margin: 8px 0;
+    }
+    </style>
+    <div class="input-box-wrap">
+    """, unsafe_allow_html=True)
+
+    painting_name = st.text_input("作品名称", placeholder="请输入古画名称")
+    description = st.text_area("作品描述", placeholder="请输入对古画的描述", height=100)
+
+    st.markdown("</div>", unsafe_allow_html=True)
 
     if st.button("开始检索"):
         if uploaded_file is None:
@@ -645,17 +574,15 @@ with left:
 
 with right:
     if st.session_state.get("analysis_done") and st.session_state.get("report"):
-        report_html = st.session_state["report"].replace("\n", "<br>")
+        report_html = markdown.markdown(
+            st.session_state["report"],
+            extensions=["tables", "fenced_code", "nl2br"],
+        )
         if not st.session_state.get("show_full"):
             st.markdown(
-                f'<div class="result-box">{report_html}'
-                f'<form action=""><button type="submit" name="show_full" class="full-btn">完整资料</button></form>'
-                f'</div>',
+                f'<div class="result-box">{report_html}</div>',
                 unsafe_allow_html=True,
             )
-            if st.button("show_full_btn", key="show_full"):
-                st.session_state["show_full"] = True
-                st.rerun()
         else:
             st.markdown(
                 f'<div class="result-box-full">{report_html}</div>',

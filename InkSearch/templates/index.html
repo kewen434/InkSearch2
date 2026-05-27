@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InkSearch</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="mode-switch" aria-label="检索模式">
+            <button type="button" class="mode-btn active" data-mode="global">全局检索</button>
+            <button type="button" class="mode-btn" data-mode="local">局部检索</button>
+        </nav>
+
+        <div class="title">INKSEARCH</div>
+
+        <div class="mode-view active" id="globalView">
+        <div class="main-layout">
+            <!-- Left Panel: Upload + Form -->
+            <div class="left-panel">
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp,.webp" hidden>
+                    <div class="upload-content" id="uploadContent">
+                        <img src="/static/images/upload.png" alt="upload" class="upload-icon">
+                        <div class="upload-text">将古画图片拖放到此处 或 点击上传</div>
+                        <div class="upload-hint">PNG / JPG / JPEG / BMP / WebP</div>
+                    </div>
+                    <div class="upload-preview" id="uploadPreview" style="display:none;">
+                        <img id="previewImg" src="" alt="preview">
+                        <div class="preview-name" id="previewName"></div>
+                    </div>
+                </div>
+
+                <!-- Form -->
+                <div class="form-box">
+                    <label for="paintingName">作品名称</label>
+                    <input type="text" id="paintingName" placeholder="请输入古画名称">
+
+                    <label for="description">作品描述</label>
+                    <textarea id="description" placeholder="请输入对古画的描述" rows="4"></textarea>
+                </div>
+
+                <!-- Submit Button -->
+                <button class="submit-btn" id="submitBtn">开始检索</button>
+
+                <!-- Loading -->
+                <div class="loading" id="loading" style="display:none;">
+                    <div class="spinner"></div>
+                    <div>正在检索中...</div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Report -->
+            <div class="right-panel">
+                <div class="result-placeholder" id="resultPlaceholder">
+                    <div class="result-placeholder-icon">&#128196;</div>
+                    <div>检索报告将在此处显示</div>
+                </div>
+
+                <div class="result-area" id="resultArea" style="display:none;">
+                    <div class="result-box" id="resultBox">
+                        <div id="resultContent"></div>
+                    </div>
+                </div>
+
+                <div class="related-gallery" id="relatedGallery" style="display:none;">
+                    <div class="gallery-title">相关作品</div>
+                    <div class="gallery-scroll" id="galleryScroll"></div>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <div class="mode-view" id="localView">
+        <div class="main-layout local-layout">
+            <div class="left-panel">
+                <div class="upload-area" id="localUploadArea">
+                    <input type="file" id="localFileInput" accept=".png,.jpg,.jpeg,.bmp,.webp" hidden>
+                    <div class="upload-content" id="localUploadContent">
+                        <img src="/static/images/upload.png" alt="upload" class="upload-icon">
+                        <div class="upload-text">将古画图片拖放到此处 或 点击上传</div>
+                        <div class="upload-hint">PNG / JPG / JPEG / BMP / WebP</div>
+                    </div>
+                    <div class="upload-preview" id="localUploadPreview" style="display:none;">
+                        <div class="local-crop-tool" id="localCropTool">
+                            <div class="local-tool-bar" id="localToolBar">
+                                <button type="button" class="local-tool-btn" id="localUploadBtn">上传</button>
+                                <button type="button" class="local-tool-btn" id="localSelectBtn">框选</button>
+                                <button type="button" class="local-tool-btn" id="localUndoBtn">撤销</button>
+                            </div>
+                            <div class="local-image-stage" id="localImageStage">
+                                <img id="localPreviewImg" src="" alt="preview">
+                                <div class="local-selection" id="localSelection"></div>
+                            </div>
+                        </div>
+                        <div class="preview-name" id="localPreviewName"></div>
+                    </div>
+                </div>
+                <button class="submit-btn local-search-btn" id="localSearchBtn">开始局部检索</button>
+            </div>
+
+            <div class="right-panel">
+                <div class="result-placeholder local-placeholder" id="localPlaceholder">
+                    <div class="result-placeholder-icon">&#128196;</div>
+                    <div>局部检索界面预留区域</div>
+                </div>
+                <div class="local-results" id="localResults" style="display:none;"></div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span class="status-indicator"></span> 就绪
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadContent = document.getElementById('uploadContent');
+        const uploadPreview = document.getElementById('uploadPreview');
+        const previewImg = document.getElementById('previewImg');
+        const previewName = document.getElementById('previewName');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const resultArea = document.getElementById('resultArea');
+        const resultBox = document.getElementById('resultBox');
+        const resultContent = document.getElementById('resultContent');
+        const resultPlaceholder = document.getElementById('resultPlaceholder');
+        const relatedGallery = document.getElementById('relatedGallery');
+        const galleryScroll = document.getElementById('galleryScroll');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const globalView = document.getElementById('globalView');
+        const localView = document.getElementById('localView');
+
+        let selectedFile = null;
+
+        function initUpload(options) {
+            options.uploadArea.addEventListener('click', function() {
+                options.fileInput.click();
+            });
+
+            options.uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                options.uploadArea.classList.add('drag-over');
+            });
+
+            options.uploadArea.addEventListener('dragleave', function() {
+                options.uploadArea.classList.remove('drag-over');
+            });
+
+            options.uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                options.uploadArea.classList.remove('drag-over');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFile(e.dataTransfer.files[0], options);
+                }
+            });
+
+            options.fileInput.addEventListener('change', function() {
+                if (options.fileInput.files.length > 0) {
+                    handleFile(options.fileInput.files[0], options);
+                }
+            });
+        }
+
+        function handleFile(file, options) {
+            const validTypes = ['image/png', 'image/jpeg', 'image/bmp', 'image/webp'];
+            if (!validTypes.includes(file.type)) {
+                alert('请上传 PNG / JPG / JPEG / BMP / WebP 格式的图片');
+                return;
+            }
+            if (options.onFileSelected) {
+                options.onFileSelected(file);
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                options.previewImg.src = e.target.result;
+                options.previewName.textContent = file.name;
+                options.uploadContent.style.display = 'none';
+                options.uploadPreview.style.display = 'flex';
+                options.uploadArea.classList.add('has-preview');
+                options.uploadArea.closest('.left-panel').classList.add('has-preview');
+                if (options.onPreviewLoaded) {
+                    options.onPreviewLoaded(e.target.result, file);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        initUpload({
+            uploadArea: uploadArea,
+            fileInput: fileInput,
+            uploadContent: uploadContent,
+            uploadPreview: uploadPreview,
+            previewImg: previewImg,
+            previewName: previewName,
+            onFileSelected: function(file) {
+                selectedFile = file;
+            }
+        });
+
+        initUpload({
+            uploadArea: document.getElementById('localUploadArea'),
+            fileInput: document.getElementById('localFileInput'),
+            uploadContent: document.getElementById('localUploadContent'),
+            uploadPreview: document.getElementById('localUploadPreview'),
+            previewImg: document.getElementById('localPreviewImg'),
+            previewName: document.getElementById('localPreviewName'),
+            onPreviewLoaded: function(src) {
+                localCropState.originalSrc = src;
+                localCropState.currentSrc = src;
+                localCropState.isCropped = false;
+                resetLocalSelection();
+            }
+        });
+
+        const LOCAL_CROP_SCALE = 1.6;
+        const localUploadArea = document.getElementById('localUploadArea');
+        const localFileInput = document.getElementById('localFileInput');
+        const localUploadBtn = document.getElementById('localUploadBtn');
+        const localSelectBtn = document.getElementById('localSelectBtn');
+        const localUndoBtn = document.getElementById('localUndoBtn');
+        const localSearchBtn = document.getElementById('localSearchBtn');
+        const localPlaceholder = document.getElementById('localPlaceholder');
+        const localResults = document.getElementById('localResults');
+        const localCropTool = document.getElementById('localCropTool');
+        const localImageStage = document.getElementById('localImageStage');
+        const localPreviewImg = document.getElementById('localPreviewImg');
+        const localSelection = document.getElementById('localSelection');
+        const localCropState = {
+            originalSrc: '',
+            currentSrc: '',
+            selectMode: false,
+            isDragging: false,
+            isCropped: false,
+            startX: 0,
+            startY: 0
+        };
+
+        function resetLocalSelection() {
+            localCropState.selectMode = false;
+            localCropState.isDragging = false;
+            localSelection.style.display = 'none';
+            localSelection.style.left = '0px';
+            localSelection.style.top = '0px';
+            localSelection.style.width = '0px';
+            localSelection.style.height = '0px';
+            localSelectBtn.classList.remove('active');
+            localImageStage.classList.remove('selecting');
+        }
+
+        function resetLocalUpload() {
+            resetLocalSelection();
+            localCropState.originalSrc = '';
+            localCropState.currentSrc = '';
+            localCropState.isCropped = false;
+            localFileInput.value = '';
+            localPreviewImg.removeAttribute('src');
+            document.getElementById('localPreviewName').textContent = '';
+            document.getElementById('localUploadContent').style.display = '';
+            document.getElementById('localUploadPreview').style.display = 'none';
+            localUploadArea.classList.remove('has-preview', 'drag-over');
+            localUploadArea.closest('.left-panel').classList.remove('has-preview');
+        }
+
+        function getLocalStagePoint(event) {
+            const stageRect = localImageStage.getBoundingClientRect();
+            const imgRect = localPreviewImg.getBoundingClientRect();
+            return {
+                stageX: event.clientX - stageRect.left,
+                stageY: event.clientY - stageRect.top,
+                imageX: event.clientX - imgRect.left,
+                imageY: event.clientY - imgRect.top,
+                imgRect: imgRect
+            };
+        }
+
+        function clamp(value, min, max) {
+            return Math.min(Math.max(value, min), max);
+        }
+
+        function drawLocalSelection(currentPoint) {
+            const imgRect = currentPoint.imgRect;
+            const stageRect = localImageStage.getBoundingClientRect();
+            const minX = imgRect.left - stageRect.left;
+            const minY = imgRect.top - stageRect.top;
+            const maxX = minX + imgRect.width;
+            const maxY = minY + imgRect.height;
+            const endX = clamp(currentPoint.stageX, minX, maxX);
+            const endY = clamp(currentPoint.stageY, minY, maxY);
+            const left = Math.min(localCropState.startX, endX);
+            const top = Math.min(localCropState.startY, endY);
+            const width = Math.abs(endX - localCropState.startX);
+            const height = Math.abs(endY - localCropState.startY);
+
+            localSelection.style.display = 'block';
+            localSelection.style.left = left + 'px';
+            localSelection.style.top = top + 'px';
+            localSelection.style.width = width + 'px';
+            localSelection.style.height = height + 'px';
+        }
+
+        function cropLocalAroundSelection() {
+            const selectionRect = localSelection.getBoundingClientRect();
+            const imgRect = localPreviewImg.getBoundingClientRect();
+            if (selectionRect.width < 6 || selectionRect.height < 6) {
+                resetLocalSelection();
+                return;
+            }
+
+            const centerDisplayX = selectionRect.left + selectionRect.width / 2 - imgRect.left;
+            const centerDisplayY = selectionRect.top + selectionRect.height / 2 - imgRect.top;
+            const scaleX = localPreviewImg.naturalWidth / imgRect.width;
+            const scaleY = localPreviewImg.naturalHeight / imgRect.height;
+            const centerX = centerDisplayX * scaleX;
+            const centerY = centerDisplayY * scaleY;
+            const selectionWidth = selectionRect.width * scaleX;
+            const selectionHeight = selectionRect.height * scaleY;
+            const cropSize = Math.min(
+                Math.max(selectionWidth, selectionHeight) * LOCAL_CROP_SCALE,
+                localPreviewImg.naturalWidth,
+                localPreviewImg.naturalHeight
+            );
+            let sourceX = centerX - cropSize / 2;
+            let sourceY = centerY - cropSize / 2;
+
+            sourceX = clamp(sourceX, 0, localPreviewImg.naturalWidth - cropSize);
+            sourceY = clamp(sourceY, 0, localPreviewImg.naturalHeight - cropSize);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cropSize;
+            canvas.height = cropSize;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(
+                localPreviewImg,
+                sourceX,
+                sourceY,
+                cropSize,
+                cropSize,
+                0,
+                0,
+                cropSize,
+                cropSize
+            );
+
+            localCropState.currentSrc = canvas.toDataURL('image/png');
+            localCropState.isCropped = true;
+            localPreviewImg.src = localCropState.currentSrc;
+            resetLocalSelection();
+        }
+
+        localUploadBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            resetLocalUpload();
+            localFileInput.click();
+        });
+
+        localSelectBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (!localCropState.originalSrc) {
+                return;
+            }
+            if (localCropState.isCropped) {
+                localPreviewImg.src = localCropState.originalSrc;
+                localCropState.currentSrc = localCropState.originalSrc;
+                localCropState.isCropped = false;
+            }
+            localCropState.selectMode = !localCropState.selectMode;
+            localSelectBtn.classList.toggle('active', localCropState.selectMode);
+            localImageStage.classList.toggle('selecting', localCropState.selectMode);
+            localSelection.style.display = 'none';
+        });
+
+        localUndoBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (!localCropState.originalSrc) {
+                return;
+            }
+            localPreviewImg.src = localCropState.originalSrc;
+            localCropState.currentSrc = localCropState.originalSrc;
+            localCropState.isCropped = false;
+            resetLocalSelection();
+        });
+
+        localImageStage.addEventListener('pointerdown', function(e) {
+            if (!localCropState.selectMode || !localCropState.originalSrc) {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            const point = getLocalStagePoint(e);
+            if (
+                point.imageX < 0 ||
+                point.imageY < 0 ||
+                point.imageX > point.imgRect.width ||
+                point.imageY > point.imgRect.height
+            ) {
+                return;
+            }
+            localCropState.isDragging = true;
+            localCropState.startX = point.stageX;
+            localCropState.startY = point.stageY;
+            localImageStage.setPointerCapture(e.pointerId);
+            drawLocalSelection(point);
+        });
+
+        localImageStage.addEventListener('pointermove', function(e) {
+            if (!localCropState.isDragging) {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            drawLocalSelection(getLocalStagePoint(e));
+        });
+
+        localImageStage.addEventListener('pointerup', function(e) {
+            if (!localCropState.isDragging) {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            localCropState.isDragging = false;
+            if (localImageStage.hasPointerCapture(e.pointerId)) {
+                localImageStage.releasePointerCapture(e.pointerId);
+            }
+            cropLocalAroundSelection();
+        });
+
+        localImageStage.addEventListener('pointercancel', function(e) {
+            if (localImageStage.hasPointerCapture(e.pointerId)) {
+                localImageStage.releasePointerCapture(e.pointerId);
+            }
+            resetLocalSelection();
+        });
+
+        localCropTool.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+
+        function renderLocalResults(items) {
+            localResults.innerHTML = '';
+            const resultItems = items.slice(0, 9);
+            for (let index = 0; index < 9; index += 1) {
+                const item = resultItems[index];
+                const card = document.createElement('div');
+                card.className = 'local-result-card';
+
+                if (item) {
+                    const imageWrap = document.createElement('div');
+                    imageWrap.className = 'local-result-image-wrap';
+
+                    const img = document.createElement('img');
+                    img.src = item.screenshot || '';
+                    img.alt = item.title || '局部检索结果';
+                    img.onerror = function() {
+                        imageWrap.classList.add('is-empty');
+                        img.remove();
+                    };
+
+                    const badge = document.createElement('div');
+                    badge.className = 'local-result-badge';
+                    badge.textContent = (item.tags && item.tags.length) ? item.tags[item.tags.length - 1] : '结果';
+
+                    imageWrap.appendChild(img);
+                    imageWrap.appendChild(badge);
+
+                    const title = document.createElement('div');
+                    title.className = 'local-result-title';
+                    title.textContent = item.title ? '《' + item.title + '》' : '未命名';
+
+                    const meta = document.createElement('div');
+                    meta.className = 'local-result-meta';
+                    const metaParts = [];
+                    if (item.age) metaParts.push(item.age);
+                    if (item.author) metaParts.push(item.author);
+                    meta.textContent = metaParts.join(' · ');
+
+                    card.appendChild(imageWrap);
+                    card.appendChild(title);
+                    if (meta.textContent) {
+                        card.appendChild(meta);
+                    }
+                } else {
+                    const empty = document.createElement('div');
+                    empty.className = 'local-result-image-wrap is-empty';
+                    card.appendChild(empty);
+                }
+
+                localResults.appendChild(card);
+            }
+        }
+
+        function prepareLocalSearchImage(src) {
+            return new Promise(function(resolve, reject) {
+                if (!src) {
+                    resolve('');
+                    return;
+                }
+
+                const img = new Image();
+                img.onload = function() {
+                    const maxSide = 900;
+                    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                    const width = Math.max(1, Math.round(img.naturalWidth * scale));
+                    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.82));
+                };
+                img.onerror = function() {
+                    reject(new Error('无法读取局部检索图片'));
+                };
+                img.src = src;
+            });
+        }
+
+        async function parseJsonResponse(resp) {
+            const contentType = resp.headers.get('content-type') || '';
+            const text = await resp.text();
+            let data = null;
+
+            if (contentType.includes('application/json')) {
+                try {
+                    data = text ? JSON.parse(text) : {};
+                } catch (err) {
+                    throw new Error('服务器返回了无效 JSON');
+                }
+            }
+
+            if (!resp.ok) {
+                throw new Error((data && data.error) || ('请求失败：HTTP ' + resp.status));
+            }
+
+            if (!data) {
+                throw new Error('服务器返回了非 JSON 响应：HTTP ' + resp.status);
+            }
+
+            return data;
+        }
+
+        localSearchBtn.addEventListener('click', async function() {
+            localSearchBtn.disabled = true;
+            localSearchBtn.textContent = '正在局部检索...';
+            localPlaceholder.style.display = 'none';
+            localResults.style.display = 'grid';
+            renderLocalResults([]);
+
+            try {
+                var formData = new FormData();
+                const imageData = await prepareLocalSearchImage(localCropState.currentSrc);
+                if (imageData) {
+                    formData.append('image_base64', imageData);
+                }
+
+                const resp = await fetch('/local-search', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await parseJsonResponse(resp);
+                if (data.error) {
+                    alert(data.error);
+                    localPlaceholder.style.display = 'flex';
+                    localResults.style.display = 'none';
+                    return;
+                }
+                renderLocalResults(data.items || []);
+            } catch (err) {
+                alert('局部检索失败：' + err.message);
+                localPlaceholder.style.display = 'flex';
+                localResults.style.display = 'none';
+            } finally {
+                localSearchBtn.disabled = false;
+                localSearchBtn.textContent = '开始局部检索';
+            }
+        });
+
+        modeButtons.forEach(function(button) {
+            button.addEventListener('click', function() {
+                const mode = button.dataset.mode;
+                modeButtons.forEach(function(item) {
+                    item.classList.toggle('active', item === button);
+                });
+                globalView.classList.toggle('active', mode === 'global');
+                localView.classList.toggle('active', mode === 'local');
+            });
+        });
+
+        // Submit
+        submitBtn.addEventListener('click', function() {
+            const paintingName = document.getElementById('paintingName').value.trim();
+            const description = document.getElementById('description').value.trim();
+
+            if (!paintingName) {
+                alert('请输入作品名称');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('painting_name', paintingName);
+            formData.append('description', description);
+            if (selectedFile) {
+                formData.append('image', selectedFile);
+            }
+
+            loading.style.display = 'flex';
+            resultArea.style.display = 'none';
+            resultPlaceholder.style.display = 'flex';
+            relatedGallery.style.display = 'none';
+            submitBtn.disabled = true;
+
+            fetch('/search', {
+                method: 'POST',
+                body: formData,
+            })
+            .then(function(resp) {
+                return resp.json();
+            })
+            .then(function(data) {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                resultContent.innerHTML = data.report_html;
+                resultArea.style.display = 'block';
+                resultPlaceholder.style.display = 'none';
+                resultBox.className = 'result-box';
+
+                // Render related paintings gallery
+                galleryScroll.innerHTML = '';
+                if (data.related_paintings && data.related_paintings.length > 0) {
+                    data.related_paintings.forEach(function(item) {
+                        var card = document.createElement('div');
+                        card.className = 'gallery-card';
+
+                        var img = document.createElement('img');
+                        img.src = item['图片链接'] || '';
+                        img.alt = item['名称'] || '';
+                        img.onerror = function() { this.src = '/static/images/upload.png'; };
+
+                        var info = document.createElement('div');
+                        info.className = 'gallery-card-info';
+
+                        var nameEl = document.createElement('div');
+                        nameEl.className = 'gallery-card-name';
+                        nameEl.textContent = item['名称'] || '未知';
+                        nameEl.title = item['名称'] || '';
+
+                        var metaEl = document.createElement('div');
+                        metaEl.className = 'gallery-card-meta';
+                        var metaParts = [];
+                        if (item['朝代']) metaParts.push(item['朝代']);
+                        if (item['作者']) metaParts.push(item['作者']);
+                        metaEl.textContent = metaParts.join(' · ') || '未知';
+                        metaEl.title = metaParts.join(' · ') || '';
+
+                        info.appendChild(nameEl);
+                        info.appendChild(metaEl);
+                        card.appendChild(img);
+                        card.appendChild(info);
+                        galleryScroll.appendChild(card);
+                    });
+                    relatedGallery.style.display = 'block';
+                } else {
+                    relatedGallery.style.display = 'none';
+                }
+            })
+            .catch(function(err) {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+                alert('检索失败: ' + err.message);
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

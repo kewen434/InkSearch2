@@ -163,37 +163,6 @@ class PaintingAnalysisAgent:
 
         return result
 
-    def retrieve_historical_data(self, query: str) -> Dict[str, Any]:
-        """从数字文物库检索历史资料"""
-        try:
-            # 这里实现实际的网页检索功能
-            # 现在使用模拟数据
-            mock_data = {
-                "query": query,
-                "results": [
-                    {
-                        "source": "数字文物库",
-                        "title": f"与'{query}'相关的古画作品",
-                        "description": "这是一幅珍贵的古画作品，具有重要的艺术价值。",
-                        "period": "明代",
-                        "collection": "故宫博物院",
-                        "url": "https://digicol.dpm.org.cn"
-                    },
-                    {
-                        "source": "中国图像志索引典",
-                        "title": f"与'{query}'相关的图像志资料",
-                        "description": "该资料包含了详细的图像志分析。",
-                        "category": "绘画",
-                        "period": "清代",
-                        "url": "https://chineseiconography.org"
-                    }
-                ]
-            }
-            return mock_data
-
-        except Exception as e:
-            self.logger.error(f"Error retrieving historical data: {str(e)}")
-            return {"error": str(e)}
 
 def main():
     """测试函数"""
