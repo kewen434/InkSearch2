@@ -10,7 +10,7 @@ import numpy as np
 import cv2
 import requests
 import markdown
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, Response, render_template, request, jsonify
 from werkzeug.exceptions import RequestEntityTooLarge
 
 try:
@@ -525,23 +525,23 @@ class ReportAgent:
 
 # 一、画风画派
 
-    {sections['画风画派']}
+{sections['画风画派']}
 
 # 二、材质工艺
 
-    {sections['材质工艺']}
+{sections['材质工艺']}
 
 # 三、装裱规范
 
-    {sections['装裱规范']}
+{sections['装裱规范']}
 
 # 四、受损评估
 
-    {sections['受损评估']}
+{sections['受损评估']}
 
 # 五、文化内涵
 
-    {sections['文化内涵']}
+{sections['文化内涵']}
 
 ---
 *报告由 ReportAgent 检索生成*
@@ -624,6 +624,34 @@ def search():
         "report_text": agent_result["report_text"],
         "related_paintings": agent_result["related_paintings"],
     })
+
+
+@app.route("/image-proxy")
+def image_proxy():
+    image_url = request.args.get("url", "").strip()
+    if not image_url.startswith(("http://", "https://")):
+        return jsonify({"error": "Invalid image URL"}), 400
+
+    try:
+        response = requests.get(
+            image_url,
+            headers=REQUEST_HEADERS,
+            timeout=15,
+        )
+        response.raise_for_status()
+    except Exception as e:
+        logging.warning("Image proxy failed for %s: %s", image_url, e)
+        return jsonify({"error": "Image proxy failed"}), 502
+
+    content_type = response.headers.get("Content-Type", "image/jpeg")
+    if not content_type.lower().startswith("image/"):
+        content_type = "image/jpeg"
+
+    return Response(
+        response.content,
+        content_type=content_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 _HIST_SIZE = [32, 32]
@@ -717,7 +745,7 @@ def local_search():
     if user_hist is not None:
         for item in items:
             try:
-                img_resp = requests.get(item["screenshot"], timeout=8)
+                img_resp = requests.get(item["screenshot"], headers=REQUEST_HEADERS, timeout=8)
                 img_resp.raise_for_status()
                 candidate_hist = compute_hist(img_resp.content)
                 item["similarity"] = hist_similarity(user_hist, candidate_hist)
