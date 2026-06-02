@@ -1,3 +1,17 @@
+@font-face {
+    font-family: "FZFW ZhuZi A BiaoTi";
+    src: url("fonts/FZFWZhuZiABiaoTMCJW.TTF") format("truetype");
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "FZFW ZhuZi A Old Mincho";
+    src: url("fonts/FZFWZhuZiAOldMinchoB.TTF") format("truetype");
+    font-style: normal;
+    font-display: swap;
+}
+
 /* ========== Reset & Base ========== */
 * {
     margin: 0;
@@ -13,13 +27,100 @@ body {
     background-repeat: no-repeat;
     background-attachment: fixed;
     color: #FFFFFF;
-    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
     min-height: 100vh;
+}
+
+/* ========== Start Cover ========== */
+.start-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    opacity: 1;
+    visibility: visible;
+    overflow: hidden;
+    transition: visibility 0s linear 0.75s;
+}
+
+.start-cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: #F8F0E0;
+    background-image: url("images/stratPage.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform: scale(1);
+    opacity: 1;
+    transition: transform 0.75s ease, opacity 0.75s ease;
+}
+
+.start-cover.is-leaving {
+    pointer-events: none;
+}
+
+.start-cover.is-leaving::before {
+    transform: scale(1.16);
+    opacity: 0;
+}
+
+.start-cover.is-leaving .start-cover-content {
+    opacity: 0;
+    transform: translate(24px, 34px) scale(1.08);
+}
+
+.start-cover.hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.start-cover-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 42px;
+    transform: translate(24px, 34px);
+    opacity: 1;
+    transition: opacity 0.45s ease, transform 0.75s ease;
+}
+
+.start-cover-title {
+    width: min(22vw, 255px);
+    min-width: 170px;
+    height: auto;
+    object-fit: contain;
+}
+
+.start-cover-btn {
+    min-width: 132px;
+    min-height: 50px;
+    border: none;
+    border-radius: 11px;
+    background-color: rgba(173, 151, 121, 0.9);
+    color: #FFFFFF;
+    font-family: "FZFW ZhuZi A BiaoTi", "Microsoft YaHei", sans-serif;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.start-cover-btn:hover {
+    background-color: rgba(142, 98, 10, 0.88);
+    transform: translateY(-1px);
 }
 /* 设置页面左右两边宽度 */
 :root {
     --page-max-width: 1400px;
     --page-side-padding: 60px;
+    --report-expanded-width: 160px;
 }
 
 /* ========== Container ========== */
@@ -51,8 +152,8 @@ body {
     border: 1px solid transparent;
     border-radius: 3px;
     background: transparent;
-    color: #FFFFFF;
-    font: inherit;
+    color: #7A5445;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
     font-size: 15px;
     line-height: 1.1;
     cursor: pointer;
@@ -68,7 +169,7 @@ body {
 }
 
 .mode-btn.active {
-    border-color: #FFFFFF;
+    border-color: #7A5445;
 }
 
 .mode-btn:hover {
@@ -87,17 +188,18 @@ body {
 
 .title img {
     display: inline-block;
-    max-width: min(100%, 360px);
+    width: 210px;
     height: auto;
 }
 
 .subtitle {
     margin-top: 8px;
-    color: #FADC9F;
+    color: #8E620A;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
     font-size: 15px;
     line-height: 1.4;
     text-align: center;
-    letter-spacing: 2px;
+    letter-spacing: 2.5px;
 }
 
 /* ========== Mode Views ========== */
@@ -117,8 +219,21 @@ body {
     align-items: flex-start;
 }
 
+.main-layout:not(.local-layout):has(.result-box.has-report) {
+    transform: translateX(calc(var(--report-expanded-width) / -2));
+}
+
 .left-panel {
     min-width: 0;
+}
+
+
+.main-layout:not(.local-layout) .left-input-panel {
+    background-color: rgba(200, 173, 139, 0.95);
+    border-radius: 8px;
+    padding: 58px 12px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 18px rgba(43, 43, 43, 0.22);
 }
 
 .left-panel.has-preview {
@@ -131,14 +246,13 @@ body {
 }
 
 .main-layout:not(.local-layout) .right-panel:has(.result-box.has-report) {
-    width: calc(100% + 160px);
+    width: calc(100% + var(--report-expanded-width));
 }
 
-/* ========== Upload Area ========== */
+/* ========== Upload 局部检索========== */
 .upload-area {
     position: relative;
-    background-color: #43413F;
-    border: 2px dashed #D4AF37;
+    background-color: #C4A886;
     border-radius: 8px;
     min-height: 240px;
     margin-bottom: 20px;
@@ -149,6 +263,44 @@ body {
     transition: min-height 0.25s ease, border-color 0.2s, background-color 0.2s;
 }
 
+.main-layout:not(.local-layout) .upload-area {
+    background-color: transparent;
+    border-color: #9F760E;
+    border-radius: 8px;
+    border: 3px dashed #9F760E;
+    min-height: 280px;
+    margin-bottom: 24px;
+}
+
+.main-layout:not(.local-layout) .upload-area:hover,
+.main-layout:not(.local-layout) .upload-area.drag-over {
+    background-color: rgba(238, 231, 210, 0.18);
+    border-color: #C09019;
+}
+
+.main-layout:not(.local-layout) .upload-area.has-preview {
+    min-height: min(62vh, 560px);
+}
+
+.main-layout:not(.local-layout) .upload-area::before {
+    content: "上传图片";
+    position: absolute;
+    left: -2px;
+    top: -50px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    background-color: rgba(238, 231, 210, 0.72);
+    color: #7B5A2E;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
 .upload-area.has-preview {
     min-height: min(62vh, 560px);
     cursor: zoom-in;
@@ -156,8 +308,8 @@ body {
 
 .upload-area:hover,
 .upload-area.drag-over {
-    border-color: #FADC9F;
-    background-color: #4A4846;
+    border-color: #D9C0A2;
+    background-color: #CCB396;
 }
 
 .upload-content {
@@ -169,7 +321,16 @@ body {
     width: 80px;
     height: 80px;
     margin-bottom: 16px;
-    opacity: 0.7;
+}
+
+.main-layout:not(.local-layout) .upload-icon {
+    width: 110px;
+    height: 110px;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    object-fit: contain;
+    opacity: 1;
 }
 
 .upload-text {
@@ -178,9 +339,21 @@ body {
     margin-bottom: 6px;
 }
 
+.main-layout:not(.local-layout) .upload-text {
+    color: #FFFFFF;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-weight: 700;
+}
+
 .upload-hint {
     color: #666666;
     font-size: 15px;
+}
+
+.main-layout:not(.local-layout) .upload-hint {
+    display: block;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
 }
 
 .upload-preview {
@@ -211,12 +384,25 @@ body {
     white-space: nowrap;
 }
 
+.upload-area.has-preview .preview-name {
+    color: #FFFFFF;
+    opacity: 50%;
+}
+
 /* ========== Form Box ========== */
 .form-box {
     background-color: #43413F;
     border: 1.5px solid #AEAEAE;
     border-radius: 8px;
     padding: 15px 20px 20px;
+    margin-bottom: 20px;
+}
+
+.main-layout:not(.local-layout) .form-box {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
     margin-bottom: 20px;
 }
 
@@ -227,9 +413,17 @@ body {
     font-size: 15px;
     margin-bottom: 6px;
     margin-top: 10px;
-    padding: 2px 10px;
+    padding: 8px 10px;
     background-color: #AEAEAE;
     border-radius: 4px;
+}
+
+.main-layout:not(.local-layout) .form-box label {
+    color: #7B5A2E;
+    background-color: rgba(238, 231, 210, 0.72);
+    border-radius: 5px;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-weight: 700;
 }
 
 .form-box label:first-child {
@@ -246,10 +440,22 @@ body {
     color: #FFFFFF;
     padding: 10px 12px;
     font-size: 15px;
-    font-family: inherit;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
     outline: none;
     resize: vertical;
     color-scheme: dark;
+}
+
+.main-layout:not(.local-layout) .form-box input,
+.main-layout:not(.local-layout) .form-box textarea {
+    background-color: rgba(213, 189, 158, 0.88);
+    color: #FFFFFF;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(75, 58, 38, 0.22);
+}
+
+.main-layout:not(.local-layout) .form-box textarea {
+    min-height: 116px;
 }
 
 .form-box input::placeholder,
@@ -257,11 +463,22 @@ body {
     color: #666666;
 }
 
+.main-layout:not(.local-layout) .form-box input::placeholder,
+.main-layout:not(.local-layout) .form-box textarea::placeholder {
+    color: rgba(255, 255, 255, 0.78);
+}
+
 .form-box input:focus,
 .form-box textarea:focus {
     background-color: #4D4B4A;
     color: #FFFFFF;
     border-color: #FADC9F;
+}
+
+.main-layout:not(.local-layout) .form-box input:focus,
+.main-layout:not(.local-layout) .form-box textarea:focus {
+    background-color: rgba(213, 189, 158, 0.96);
+    color: #FFFFFF;
 }
 
 .form-box input:-webkit-autofill,
@@ -281,11 +498,11 @@ body {
     border: none;
     border-radius: 6px;
     font-size: 18px;
+    font-family: "FZFW ZhuZi A BiaoTi", "Microsoft YaHei", sans-serif;
     padding: 12px 0;
     cursor: pointer;
     transition: background-color 0.2s;
     display: block;
-    font-weight: bold;
 }
 
 .submit-btn:hover {
@@ -293,6 +510,112 @@ body {
 }
 
 .submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ========== Planner Card ========== */
+.planner-card {
+    background-color: #dbc09f;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 20px;
+    color: #816239;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.18);
+}
+
+.planner-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: #7A5445;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.planner-header small {
+    color: #7A5445;
+    font-size: 10px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.planner-title {
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 8px;
+}
+
+.planner-focus {
+    color: #816239;
+    font-size: 14px;
+    line-height: 1.55;
+    margin-bottom: 12px;
+}
+
+.planner-section-title {
+    color: #FFFFFF;
+    font-size: 13px;
+    margin: 10px 0 7px;
+}
+
+.planner-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.planner-tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 26px;
+    padding: 5px 9px;
+    border-radius: 4px;
+    background-color: rgba(255, 239, 207, 0.858);
+    border: 1px solid rgba(250, 220, 159, 0.28);
+    color: #816239;
+    font-size: 13px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.planner-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.planner-secondary-btn,
+.planner-confirm-btn {
+    min-height: 36px;
+    border: none;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.planner-secondary-btn {
+    background-color: #D2C8B3;
+    color: #000;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.planner-confirm-btn {
+    background-color: #F5AA16;
+    color: #000000;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.planner-secondary-btn:disabled,
+.planner-confirm-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
@@ -327,38 +650,52 @@ body {
 }
 
 .result-placeholder {
-    background-color: #43413F;
-    border: 1px dashed #666;
+    background-color: rgba(196, 168, 134, 0.3);
+    border: 1.5px dashed #8E630F;
     border-radius: 8px;
-    height: 500px;
+    height: 655px;
     min-height: 500px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #666666;
+    color: #FFFFFF;
     font-size: 15px;
     gap: 12px;
 }
 
 .result-placeholder-icon {
-    font-size: 48px;
-    opacity: 0.4;
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    opacity: 0.78;
 }
 
 .result-box {
-    background-color: #43413F;
-    border: 1px solid #D4D3D3;
-    border-radius: 8px;
-    height: 380px;
-    min-height: 360px;
+    background-color: rgba(250, 244, 228, 0.94);
+    border: none;
+    border-radius: 12px;
+    height: 430px;
+    min-height: 420px;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 16px;
+    padding: 22px 28px 26px;
     position: relative;
     color: #1A1713;
     font-size: 15px;
     line-height: 1.88;
+    box-shadow: 0 8px 20px rgba(83, 67, 44, 0.16);
+}
+
+.result-box::before {
+    content: "\68C0\7D22\62A5\544A";
+    display: block;
+    color: #7D5A1A;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 16px;
 }
 
 .result-box-full {
@@ -381,12 +718,12 @@ body {
 
 .result-box::-webkit-scrollbar-track,
 .result-box-full::-webkit-scrollbar-track {
-    background: #3B3938;
+    background: transparent;
 }
 
 .result-box::-webkit-scrollbar-thumb,
 .result-box-full::-webkit-scrollbar-thumb {
-    background: #D4AF37;
+    background: rgba(128, 111, 88, 0.72);
     border-radius: 8px;
 }
 
@@ -397,13 +734,13 @@ body {
 
 #resultContent {
     min-height: 100%;
-    padding: 18px;
-    border-radius: 8px;
-    background-color: #DDD2C5;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
     color: #1A1713;
-    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
     font-size: 15px;
-    line-height: 1.88;
+    line-height: 1.72;
     text-align: justify;
     text-justify: inter-ideograph;
     overflow-wrap: anywhere;
@@ -412,22 +749,23 @@ body {
 #resultContent h1,
 #resultContent h2,
 #resultContent h3 {
-    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
     line-height: 1.35;
     text-align: left;
-    margin: 22px 0 10px;
+    margin: 20px 0 8px;
+    color: #7D5A1A;
 }
 
 #resultContent h1 {
-    font-size: 26px;
+    font-size: 20px;
 }
 
 #resultContent h2 {
-    font-size: 22px;
+    font-size: 18px;
 }
 
 #resultContent h3 {
-    font-size: 18px;
+    font-size: 16px;
 }
 
 #resultContent .report-basic-info {
@@ -435,12 +773,12 @@ body {
 }
 
 #resultContent .report-basic-info h2 {
-    color: #8A6400;
-    font-size: 20px;
+    color: #7D5A1A;
+    font-size: 18px;
     line-height: 1.35;
     margin: 0 0 12px;
     padding-bottom: 8px;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+    border-bottom: none;
 }
 
 #resultContent .report-basic-info dl {
@@ -470,14 +808,14 @@ body {
 
 #resultContent .report-meta-table {
     table-layout: fixed;
-    border: 1px solid rgba(138, 100, 0, 0.45);
-    background-color: rgba(221, 210, 197, 0.72);
+    border: 1px solid rgba(125, 90, 26, 0.42);
+    background-color: transparent;
 }
 
 #resultContent .report-meta-table th,
 #resultContent .report-meta-table td {
-    border: 1px solid rgba(138, 100, 0, 0.35);
-    padding: 10px 12px;
+    border: 1px solid rgba(125, 90, 26, 0.42);
+    padding: 8px 12px;
     vertical-align: top;
     line-height: 1.45;
     word-break: break-word;
@@ -485,8 +823,8 @@ body {
 
 #resultContent .report-meta-table th {
     width: 13%;
-    color: #8A6400;
-    background-color: rgba(196, 178, 155, 0.65);
+    color: #9B700D;
+    background-color: rgba(245, 236, 214, 0.82);
     font-weight: 700;
     text-align: center;
     white-space: nowrap;
@@ -495,7 +833,7 @@ body {
 #resultContent .report-meta-table td {
     width: 20.333%;
     color: #1A1713;
-    background-color: rgba(221, 210, 197, 0.55);
+    background-color: rgba(250, 244, 228, 0.62);
     text-align: left;
 }
 
@@ -561,26 +899,27 @@ body {
 
 /* ========== Related Gallery ========== */
 .related-gallery {
-    margin-top: 16px;
+    margin-top: 18px;
     position: relative;
     background-color: transparent;
     border: none;
     border-radius: 0;
-    padding: 0 0 52px;
+    padding: 0 0 36px;
     overflow: visible;
 }
 
 .gallery-title {
-    color: #D4AF37;
-    font-size: 15px;
+    color: #7D5A1A;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 18px;
     font-weight: bold;
-    margin-bottom: 12px;
+    margin-bottom: 18px;
     letter-spacing: 2px;
 }
 
 .gallery-scroll {
     display: flex;
-    gap: 18px;
+    gap: 24px;
     overflow-x: auto;
     padding-bottom: 22px;
 }
@@ -590,12 +929,12 @@ body {
 }
 
 .gallery-scroll::-webkit-scrollbar-track {
-    background: #3B3938;
+    background: rgba(200, 173, 139, 0.28);
     border-radius: 8px;
 }
 
 .gallery-scroll::-webkit-scrollbar-thumb {
-    background: #D4AF37;
+    background: rgba(158, 112, 11, 0.72);
     border-radius: 8px;
 }
 
@@ -604,13 +943,15 @@ body {
 }
 
 .gallery-card {
-    flex: 0 0 190px;
+    flex: 0 0 220px;
     position: relative;
-    background-color: #3B3938;
-    border-radius: 6px;
+    background-color: rgba(220, 204, 174, 0.88);
+    border: 1px solid rgba(136, 95, 36, 0.18);
+    border-radius: 12px;
     overflow: hidden;
     transition: transform 0.2s, box-shadow 0.2s;
     cursor: pointer;
+    box-shadow: 0 4px 12px rgba(83, 67, 44, 0.14);
 }
 
 .gallery-card:hover {
@@ -620,21 +961,21 @@ body {
 
 .gallery-card img {
     width: 100%;
-    height: 150px;
+    height: 132px;
     object-fit: cover;
     display: block;
 }
 
 .gallery-card-info {
     position: relative;
-    min-height: 64px;
-    padding: 8px 58px 8px 10px;
+    min-height: 72px;
+    padding: 12px 76px 12px 16px;
     text-align: left;
 }
 
 .gallery-card-name {
-    color: #FADC9F;
-    font-size: 15px;
+    color: #7A5445;
+    font-size: 17px;
     font-weight: bold;
     white-space: nowrap;
     overflow: hidden;
@@ -642,7 +983,7 @@ body {
 }
 
 .gallery-card-meta {
-    color: #999999;
+    color: #9A8F81;
     font-size: 15px;
     margin-top: 4px;
     white-space: nowrap;
@@ -652,13 +993,13 @@ body {
 
 .gallery-card-similarity {
     position: absolute;
-    right: 10px;
-    bottom: 8px;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #FADC9F;
+    right: 16px;
+    bottom: 12px;
+    width: 54px;
+    height: 54px;
+    border: 1px solid #A8790C;
     border-radius: 50%;
-    color: #FADC9F;
+    color: #A8790C;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -667,7 +1008,8 @@ body {
 }
 
 .gallery-card-similarity strong {
-    font-size: 15px;
+    font-size: 17px;
+    font-weight: 700;
 }
 
 .gallery-card-similarity span {
@@ -692,6 +1034,47 @@ body {
     min-height: 430px;
 }
 
+.local-layout .upload-area::before {
+    content: "上传图片";
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    background-color: rgba(238, 231, 210, 0.72);
+    color: #7B5A2E;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.local-layout .upload-icon {
+    width: 130px;
+    height: 130px;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    object-fit: contain;
+    opacity: 1;
+}
+
+.local-layout .upload-text {
+    color: #FFFFFF;
+    font-family: "FZFW ZhuZi A Old Mincho", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-weight: 700;
+}
+
+.local-layout .upload-hint {
+    display: block;
+    color: rgba(255, 255, 255, 0.5);
+}
+
 .local-layout .upload-area.has-preview {
     min-height: 560px;
     cursor: default;
@@ -706,7 +1089,7 @@ body {
 .local-layout .upload-preview {
     align-items: stretch;
     justify-content: flex-start;
-    padding: 10px 16px 16px 10px;
+    padding: 64px 16px 16px 10px;
 }
 
 .local-crop-tool {
@@ -744,7 +1127,8 @@ body {
 
 .local-tool-btn:hover,
 .local-tool-btn.active {
-    background-color: #FFE5A8;
+    background-color: #755E40;
+    color:#FFFFFF;
 }
 
 .local-tool-btn::before {
@@ -761,19 +1145,34 @@ body {
     background-image: url("images/icon2.png");
 }
 
+#localUploadBtn:hover::before,
+#localUploadBtn.active::before {
+    background-image: url("images/icon2_.png");
+}
+
 #localSelectBtn::before {
     background-image: url("images/icon3.png");
+}
+
+#localSelectBtn:hover::before,
+#localSelectBtn.active::before {
+    background-image: url("images/icon3_.png");
 }
 
 #localUndoBtn::before {
     background-image: url("images/icon4.png");
 }
 
+#localUndoBtn:hover::before,
+#localUndoBtn.active::before {
+    background-image: url("images/icon4_.png");
+}
+
 .local-image-stage {
     position: relative;
     flex: 1 1 auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     overflow: hidden;
 }
@@ -835,7 +1234,14 @@ body {
     margin: 0 auto 10px;
     overflow: hidden;
     border-radius: 50%;
-    background-color: #858585;
+    background-color: #FFF7E7;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    transform-origin: center;
+}
+
+.local-result-card:hover .local-result-image-wrap {
+    transform: scale(1.12);
+    box-shadow: 0 8px 18px rgba(83, 67, 44, 0.18);
 }
 
 .local-result-image-wrap img {
@@ -866,17 +1272,17 @@ body {
 }
 
 .local-result-title {
-    color: #FFFFFF;
+    color: #8E620A;
     font-size: 15px;
-    line-height: 1.35;
+    line-height: 1.15;
     overflow-wrap: anywhere;
 }
 
 .local-result-meta {
     display: block;
     margin-top: 4px;
-    color: #CFCFCF;
-    font-size: 15px;
+    color: #8E620A;
+    font-size: 10px;
     line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -912,6 +1318,26 @@ body {
 }
 
 @media (max-width: 980px) {
+    .start-cover-content {
+        gap: 28px;
+        transform: translateY(16px);
+    }
+
+    .start-cover.is-leaving .start-cover-content {
+        transform: translateY(16px) scale(1.08);
+    }
+
+    .start-cover-title {
+        width: min(48vw, 220px);
+        min-width: 150px;
+    }
+
+    .start-cover-btn {
+        min-width: 112px;
+        min-height: 44px;
+        font-size: 22px;
+    }
+
     .main-layout {
         grid-template-columns: 1fr;
     }
@@ -925,6 +1351,10 @@ body {
 
     .main-layout:not(.local-layout) .right-panel {
         width: 100%;
+    }
+
+    .main-layout:not(.local-layout):has(.result-box.has-report) {
+        transform: none;
     }
 
     .upload-area.has-preview {

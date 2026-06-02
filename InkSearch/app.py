@@ -2,6 +2,7 @@ import os
 import logging
 import datetime
 import base64
+import json
 import re
 from typing import Dict, Any, List, Optional
 from PIL import Image
@@ -68,6 +69,15 @@ DOUBAO_API_BASE = os.getenv(
 DOUBAO_MODEL = os.getenv("DOUBAO_MODEL", "Doubao-Seed-2.0-lite").strip()
 DOUBAO_USE_WEB_SEARCH = os.getenv("DOUBAO_USE_WEB_SEARCH", "true").strip().lower() != "false"
 DOUBAO_MAX_OUTPUT_TOKENS = int(os.getenv("DOUBAO_MAX_OUTPUT_TOKENS", "4200"))
+IGNORE_ENV_PROXY = os.getenv("IGNORE_ENV_PROXY", "true").strip().lower() != "false"
+
+
+def external_request(method: str, url: str, **kwargs):
+    if not IGNORE_ENV_PROXY:
+        return requests.request(method, url, **kwargs)
+    session = requests.Session()
+    session.trust_env = False
+    return session.request(method, url, **kwargs)
 
 # ---------- Business Logic ----------
 def clean_text(value: Any) -> str:
@@ -98,7 +108,8 @@ def get_api_data(
         },
     }
     try:
-        response = requests.post(
+        response = external_request(
+            "POST",
             url,
             headers=REQUEST_HEADERS,
             json=payload,
@@ -157,7 +168,8 @@ def get_detail(item_id: str) -> Optional[Dict[str, Any]]:
     if not item_id:
         return None
     try:
-        response = requests.post(
+        response = external_request(
+            "POST",
             RESOURCE_DETAIL_URL,
             headers=REQUEST_HEADERS,
             json={"id": item_id},
@@ -284,7 +296,80 @@ def extract_doubao_response_text(data: Any) -> str:
     return "\n".join(parts)
 
 
-def search_doubao_resources(painting_name: str) -> str:
+def build_web_context_for_prompt(web_result: Optional[Dict[str, Any]]) -> str:
+    if not web_result:
+        return "未检索到作品名称对应的本地馆藏信息。"
+
+    target = web_result.get("target") or {}
+    detail = web_result.get("detail")
+    related = web_result.get("related") or []
+    lines = [
+        f"目标作品：{first_non_empty(target.get('名称'), target.get('鍚嶇О'))}",
+        f"类型：{first_non_empty(target.get('类型'), target.get('绫诲瀷'))}",
+        f"作者：{first_non_empty(target.get('作者'), target.get('浣滆€?'), get_detail_value(detail, 'author', 'creator'))}",
+        f"朝代：{first_non_empty(target.get('朝代'), target.get('鏈濅唬'), get_detail_value(detail, 'age', 'ageDetail'))}",
+        f"收藏机构：{first_non_empty(target.get('收藏机构'), target.get('鏀惰棌鏈烘瀯'))}",
+        f"描述：{first_non_empty(target.get('描述'), target.get('鎻忚堪'), get_detail_value(detail, 'desc', 'digest'))}",
+    ]
+    if related:
+        related_names = [
+            first_non_empty(item.get("名称"), item.get("鍚嶇О"))
+            for item in related[:6]
+        ]
+        lines.append("相关作品：" + "、".join(name for name in related_names if name and name != "待考"))
+    return "\n".join(lines)
+
+
+def build_planned_doubao_prompt(
+    painting_name: str,
+    description: str,
+    search_plan: Optional[Dict[str, Any]],
+    web_result: Optional[Dict[str, Any]],
+) -> str:
+    plan = search_plan or {}
+    sections = plan.get("sections") or REPORT_SECTIONS
+    if isinstance(sections, list):
+        section_text = "、".join(str(item) for item in sections)
+    else:
+        section_text = str(sections)
+
+    keywords = plan.get("search_keywords") or []
+    if isinstance(keywords, list):
+        keyword_text = "、".join(str(item) for item in keywords)
+    else:
+        keyword_text = str(keywords)
+
+    return f"""
+请围绕中国古代书画作品《{painting_name}》生成一份完整研究报告。
+
+用户在“作品描述”中提出的研究意图：
+{description or "未填写，按常规修复研究报告处理。"}
+
+PlannerAgent 给出的检索规划：
+- 意图类型：{plan.get("intent", "default_restoration_report")}
+- 检索重点：{plan.get("focus", "围绕作品本身的修复资料、艺术背景与工艺信息检索")}
+- 建议关键词：{keyword_text or "作品名称、作者、朝代、画种、修复案例"}
+- 目标章节：{section_text}
+- 执行要求：{plan.get("instructions", "先核对作品名称检索到的信息，再扩展到用户问题对应的资料。")}
+
+作品名称检索得到的上下文资料：
+{build_web_context_for_prompt(web_result)}
+
+写作要求：
+1. 必须把“作品名称检索得到的上下文资料”和用户意图结合起来，不要只回答用户问题，也不要只写作品基础信息。
+2. 输出仍然使用这五个固定章节标题：画风画派、材质工艺、装裱规范、受损评估、文化内涵。
+3. 每个章节都要体现本次规划重点；例如同时期作品、同类修复案例、作者背景、材质工艺或病害类型等。
+4. 资料不足或无法确认时写“待考”，不要编造。
+5. 全程使用中文，内容服务于古画修复、考证和实际操作参考。
+"""
+
+
+def search_doubao_resources(
+    painting_name: str,
+    description: str = "",
+    search_plan: Optional[Dict[str, Any]] = None,
+    web_result: Optional[Dict[str, Any]] = None,
+) -> str:
     keyword = painting_name.strip()
     if not keyword:
         return "请输入作品名称后再进行豆包搜索。"
@@ -309,6 +394,14 @@ def search_doubao_resources(painting_name: str) -> str:
 4. 每个章节至少写300个中文字符，分成2到3个自然段，不要只写一句总结。
 5. 每个章节都要包含：可考资料、修复判断、实际操作参考三个层面的内容。
 """
+
+    if description.strip() or search_plan:
+        prompt = build_planned_doubao_prompt(
+            painting_name=keyword,
+            description=description,
+            search_plan=search_plan,
+            web_result=web_result,
+        )
 
     payload = {
         "model": DOUBAO_MODEL,
@@ -339,7 +432,8 @@ def search_doubao_resources(painting_name: str) -> str:
     }
 
     try:
-        response = requests.post(
+        response = external_request(
+            "POST",
             f"{DOUBAO_API_BASE}/responses",
             headers=headers,
             json=payload,
@@ -429,6 +523,80 @@ def parse_doubao_sections(doubao_text: str) -> Dict[str, str]:
     return sections
 
 
+class PlannerAgent:
+    """Plans the research direction from the user's free-form description."""
+
+    RULES = [
+        {
+            "intent": "same_period_works",
+            "triggers": ["同时期", "同一时期", "同朝代", "同期", "同代"],
+            "title": "同时期作品比较",
+            "focus": "检索该作者或同朝代、同流派的其他作品，比较题材、笔墨、材料、装裱和保存状态。",
+            "sections": ["作品定位", "同时期作品", "风格比较", "修复参考", "待考问题"],
+        },
+        {
+            "intent": "similar_restoration_cases",
+            "triggers": ["修复案例", "类似", "相似", "花鸟画", "山水画", "人物画", "案例"],
+            "title": "同类作品修复案例",
+            "focus": "检索相似题材、画种或材质的修复案例，提取病害类型、材料选择和操作参考。",
+            "sections": ["相似案例", "病害类型", "修复方法", "材料工艺", "可借鉴点"],
+        },
+        {
+            "intent": "artist_context",
+            "triggers": ["作者", "画家", "生平", "流派", "师承", "代表作"],
+            "title": "作者与流派背景",
+            "focus": "检索作者生平、流派传承、代表作品和风格演变，并说明这些信息对修复判断的意义。",
+            "sections": ["作者背景", "代表作品", "流派传承", "风格演变", "修复判断"],
+        },
+        {
+            "intent": "mounting_materials",
+            "triggers": ["装裱", "材质", "纸本", "绢本", "颜料", "工艺", "形制"],
+            "title": "材质工艺与装裱规范",
+            "focus": "检索作品可能涉及的纸绢、颜料、形制和传统装裱规范，服务于修复材料与工艺判断。",
+            "sections": ["材质判断", "颜料工艺", "装裱形制", "年代依据", "操作参考"],
+        },
+        {
+            "intent": "damage_assessment",
+            "triggers": ["受损", "病害", "破损", "霉斑", "虫蛀", "褪色", "污染", "缺失"],
+            "title": "病害与受损评估",
+            "focus": "检索古画常见病害、受损原因、检测方法和修复风险，形成面向操作的评估建议。",
+            "sections": ["病害识别", "成因判断", "检测方法", "修复风险", "操作建议"],
+        },
+    ]
+
+    def plan(self, painting_name: str, description: str) -> Dict[str, Any]:
+        text = description.strip()
+        matched = None
+        for rule in self.RULES:
+            if any(trigger in text for trigger in rule["triggers"]):
+                matched = rule
+                break
+
+        if matched is None:
+            matched = {
+                "intent": "custom_question",
+                "title": "自定义研究问题",
+                "focus": "围绕用户问题扩展检索，同时以作品名称检索结果作为报告基础。",
+                "sections": ["作品基础", "问题背景", "资料证据", "修复参考", "待考问题"],
+            }
+
+        keywords = [
+            painting_name,
+            f"{painting_name} {matched['title']}",
+            f"{painting_name} 修复",
+            f"{painting_name} {text}",
+        ]
+        return {
+            "agent": "PlannerAgent",
+            "intent": matched["intent"],
+            "title": matched["title"],
+            "focus": matched["focus"],
+            "sections": matched["sections"],
+            "search_keywords": [item for item in keywords if item.strip()],
+            "instructions": "先使用作品名称检索到的作者、朝代、材质、馆藏和描述作为锚点，再围绕用户问题扩展联网检索，最后合并成完整报告。",
+        }
+
+
 class ReportAgent:
     """Builds a focused painting report from web search and Doubao search."""
 
@@ -455,6 +623,11 @@ class ReportAgent:
         related = [item for item in parsed[1:10] if item.get("图片链接")]
         if len(related) > 6:
             related = random.sample(related, 6)
+        for item in related:
+            item["title"] = first_non_empty(item.get("名称"), item.get("鍚嶇О"))
+            item["image_url"] = first_non_empty(item.get("图片链接"), item.get("鍥剧墖閾炬帴"))
+            item["age"] = first_non_empty(item.get("朝代"), item.get("鏈濅唬"))
+            item["author"] = first_non_empty(item.get("作者"), item.get("浣滆€?"))
 
         result.update({"target": target, "detail": detail, "related": related})
         return result
@@ -548,15 +721,27 @@ class ReportAgent:
 """
         return sanitize_report_text(report)
 
-    def generate(self, painting_name: str, description: str = "", image_path: Optional[str] = None) -> Dict[str, Any]:
+    def generate(
+        self,
+        painting_name: str,
+        description: str = "",
+        image_path: Optional[str] = None,
+        search_plan: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         web_result = self.search_web_target(painting_name)
-        doubao_text = search_doubao_resources(painting_name)
+        doubao_text = search_doubao_resources(
+            painting_name,
+            description=description,
+            search_plan=search_plan,
+            web_result=web_result,
+        )
         report = self.build_report(painting_name, description, image_path, web_result, doubao_text)
         report_html = markdown.markdown(report, extensions=["tables", "fenced_code", "nl2br"])
         return {
             "report_text": report,
             "report_html": report_html,
             "related_paintings": web_result.get("related", []),
+            "search_plan": search_plan,
         }
 
 
@@ -587,14 +772,40 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/plan", methods=["POST"])
+def plan_search():
+    data = request.get_json(silent=True) or {}
+    painting_name = clean_text(data.get("painting_name")).strip()
+    description = clean_text(data.get("description")).strip()
+
+    if not painting_name:
+        return jsonify({"error": "请输入作品名称"}), 400
+    if not description:
+        return jsonify({"needs_plan": False, "plan": None})
+
+    planner = PlannerAgent()
+    return jsonify({
+        "needs_plan": True,
+        "plan": planner.plan(painting_name, description),
+    })
+
+
 @app.route("/search", methods=["POST"])
 def search():
     painting_name = request.form.get("painting_name", "").strip()
     description = request.form.get("description", "").strip()
+    plan_json = request.form.get("search_plan", "").strip()
     uploaded_file = request.files.get("image")
 
     if not painting_name:
         return jsonify({"error": "请输入作品名称"}), 400
+
+    search_plan = None
+    if plan_json:
+        try:
+            search_plan = json.loads(plan_json)
+        except json.JSONDecodeError:
+            return jsonify({"error": "检索规划格式无效，请重新规划。"}), 400
 
     image_path = None
     image_base64 = None
@@ -617,12 +828,14 @@ def search():
         painting_name=painting_name,
         description=description,
         image_path=image_path,
+        search_plan=search_plan,
     )
 
     return jsonify({
         "report_html": agent_result["report_html"],
         "report_text": agent_result["report_text"],
         "related_paintings": agent_result["related_paintings"],
+        "search_plan": agent_result.get("search_plan"),
     })
 
 
@@ -633,7 +846,8 @@ def image_proxy():
         return jsonify({"error": "Invalid image URL"}), 400
 
     try:
-        response = requests.get(
+        response = external_request(
+            "GET",
             image_url,
             headers=REQUEST_HEADERS,
             timeout=15,
@@ -706,7 +920,8 @@ def local_search():
         },
     }
     try:
-        resp = requests.post(
+        resp = external_request(
+            "POST",
             LOCAL_SEARCH_PAGE_URL,
             headers=REQUEST_HEADERS,
             json=payload,
@@ -745,7 +960,7 @@ def local_search():
     if user_hist is not None:
         for item in items:
             try:
-                img_resp = requests.get(item["screenshot"], headers=REQUEST_HEADERS, timeout=8)
+                img_resp = external_request("GET", item["screenshot"], headers=REQUEST_HEADERS, timeout=8)
                 img_resp.raise_for_status()
                 candidate_hist = compute_hist(img_resp.content)
                 item["similarity"] = hist_similarity(user_hist, candidate_hist)

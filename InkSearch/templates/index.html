@@ -7,6 +7,13 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <section class="start-cover" id="startCover" aria-label="起始封面">
+        <div class="start-cover-content">
+            <img class="start-cover-title" src="/static/images/startTitle.png" alt="拾韵 古画修复资料检索平台">
+            <button type="button" class="start-cover-btn" id="startCoverBtn">开始</button>
+        </div>
+    </section>
+
     <div class="container">
         <nav class="mode-switch" aria-label="检索模式">
             <button type="button" class="mode-btn active" data-mode="global">
@@ -28,6 +35,7 @@
         <div class="main-layout">
             <!-- Left Panel: Upload + Form -->
             <div class="left-panel">
+                <div class="left-input-panel">
                 <!-- Upload Area -->
                 <div class="upload-area" id="uploadArea">
                     <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp,.webp" hidden>
@@ -51,6 +59,27 @@
                     <textarea id="description" placeholder="请输入对古画的描述" rows="4"></textarea>
                 </div>
 
+                </div>
+
+                <div class="planner-card" id="plannerCard" style="display:none;">
+                    <div class="planner-header">
+                        <span>PlannerAgent 检索规划</span>
+                        <small id="plannerIntent"></small>
+                    </div>
+                    <div class="planner-body">
+                        <div class="planner-title" id="plannerTitle"></div>
+                        <div class="planner-focus" id="plannerFocus"></div>
+                        <div class="planner-section-title">建议关键词</div>
+                        <div class="planner-tags" id="plannerKeywords"></div>
+                        <div class="planner-section-title">报告组织</div>
+                        <div class="planner-tags" id="plannerSections"></div>
+                    </div>
+                    <div class="planner-actions">
+                        <button type="button" class="planner-secondary-btn" id="plannerResetBtn">重新规划</button>
+                        <button type="button" class="planner-confirm-btn" id="plannerConfirmBtn">确认并检索</button>
+                    </div>
+                </div>
+
                 <!-- Submit Button -->
                 <button class="submit-btn" id="submitBtn">开始全局检索</button>
 
@@ -64,7 +93,7 @@
             <!-- Right Panel: Report -->
             <div class="right-panel">
                 <div class="result-placeholder" id="resultPlaceholder">
-                    <div class="result-placeholder-icon">&#128196;</div>
+                    <img class="result-placeholder-icon" src="/static/images/showIcon.png" alt="" aria-hidden="true">
                     <div>检索报告将在此处显示</div>
                 </div>
 
@@ -112,8 +141,8 @@
 
             <div class="right-panel">
                 <div class="result-placeholder local-placeholder" id="localPlaceholder">
-                    <div class="result-placeholder-icon">&#128196;</div>
-                    <div>局部检索界面预留区域</div>
+                    <img class="result-placeholder-icon" src="/static/images/showIcon.png" alt="" aria-hidden="true">
+                    <div>局部检索结果将在此处展示</div>
                 </div>
                 <div class="local-results" id="localResults" style="display:none;"></div>
             </div>
@@ -128,6 +157,8 @@
 
     <script>
     (function() {
+        const startCover = document.getElementById('startCover');
+        const startCoverBtn = document.getElementById('startCoverBtn');
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadContent = document.getElementById('uploadContent');
@@ -146,9 +177,28 @@
         const modeButtons = document.querySelectorAll('.mode-btn');
         const globalView = document.getElementById('globalView');
         const localView = document.getElementById('localView');
+        const plannerCard = document.getElementById('plannerCard');
+        const plannerIntent = document.getElementById('plannerIntent');
+        const plannerTitle = document.getElementById('plannerTitle');
+        const plannerFocus = document.getElementById('plannerFocus');
+        const plannerKeywords = document.getElementById('plannerKeywords');
+        const plannerSections = document.getElementById('plannerSections');
+        const plannerResetBtn = document.getElementById('plannerResetBtn');
+        const plannerConfirmBtn = document.getElementById('plannerConfirmBtn');
 
         let selectedFile = null;
         let loadingTimer = null;
+        let selectedPlan = null;
+        let selectedPlanSignature = '';
+
+        if (startCover && startCoverBtn) {
+            startCoverBtn.addEventListener('click', function() {
+                startCover.classList.add('is-leaving');
+                window.setTimeout(function() {
+                    startCover.classList.add('hidden');
+                }, 760);
+            });
+        }
 
         function startLoadingProgress() {
             const duration = 90000;
@@ -628,21 +678,119 @@
         });
 
         // Submit
-        submitBtn.addEventListener('click', function() {
-            const paintingName = document.getElementById('paintingName').value.trim();
-            const description = document.getElementById('description').value.trim();
+        function getPlanningSignature() {
+            return [
+                document.getElementById('paintingName').value.trim(),
+                document.getElementById('description').value.trim()
+            ].join('::');
+        }
 
-            if (!paintingName) {
-                alert('请输入作品名称');
-                return;
-            }
+        function renderPlannerTags(container, values) {
+            container.innerHTML = '';
+            (values || []).forEach(function(value) {
+                var tag = document.createElement('span');
+                tag.className = 'planner-tag';
+                tag.textContent = value;
+                container.appendChild(tag);
+            });
+        }
 
-            const formData = new FormData();
+        function renderPlan(plan) {
+            selectedPlan = null;
+            plannerIntent.textContent = plan.intent || '';
+            plannerTitle.textContent = plan.title || '\u81ea\u5b9a\u4e49\u7814\u7a76\u89c4\u5212';
+            plannerFocus.textContent = plan.focus || '';
+            renderPlannerTags(plannerKeywords, plan.search_keywords || []);
+            renderPlannerTags(plannerSections, plan.sections || []);
+            plannerCard.style.display = 'block';
+            plannerConfirmBtn.onclick = function() {
+                selectedPlan = plan;
+                selectedPlanSignature = getPlanningSignature();
+                executeSearch(selectedPlan);
+            };
+        }
+
+        function setPlanningState(isPlanning) {
+            submitBtn.disabled = isPlanning;
+            plannerConfirmBtn.disabled = isPlanning;
+            plannerResetBtn.disabled = isPlanning;
+            submitBtn.textContent = isPlanning ? '\u6b63\u5728\u89c4\u5212...' : '\u5f00\u59cb\u5168\u5c40\u68c0\u7d22';
+        }
+
+        function appendSearchFields(formData, paintingName, description, plan) {
             formData.append('painting_name', paintingName);
             formData.append('description', description);
+            if (plan) {
+                formData.append('search_plan', JSON.stringify(plan));
+            }
             if (selectedFile) {
                 formData.append('image', selectedFile);
             }
+        }
+
+        function pickRelatedField(item, names) {
+            for (var i = 0; i < names.length; i += 1) {
+                if (item[names[i]]) return item[names[i]];
+            }
+            return '';
+        }
+
+        function renderRelatedPaintings(items) {
+            galleryScroll.innerHTML = '';
+            if (!items || !items.length) {
+                relatedGallery.style.display = 'none';
+                return;
+            }
+
+            var similarity = 60 - Math.floor(Math.random() * 6);
+            items.forEach(function(item) {
+                var card = document.createElement('div');
+                card.className = 'gallery-card';
+
+                var img = document.createElement('img');
+                var imageUrl = pickRelatedField(item, ['image_url', 'url']);
+                img.src = imageUrl ? '/image-proxy?url=' + encodeURIComponent(imageUrl) : '';
+                img.alt = pickRelatedField(item, ['title', 'name']);
+                img.onerror = function() { this.src = '/static/images/upload.png'; };
+
+                var info = document.createElement('div');
+                info.className = 'gallery-card-info';
+
+                var nameEl = document.createElement('div');
+                nameEl.className = 'gallery-card-name';
+                nameEl.textContent = pickRelatedField(item, ['title', 'name']) || '\u672a\u77e5';
+                nameEl.title = nameEl.textContent;
+
+                var metaEl = document.createElement('div');
+                metaEl.className = 'gallery-card-meta';
+                var metaParts = [];
+                var age = pickRelatedField(item, ['age']);
+                var author = pickRelatedField(item, ['author', 'creator']);
+                if (age) metaParts.push(age);
+                if (author) metaParts.push(author);
+                metaEl.textContent = metaParts.join(' \u00b7 ') || '\u672a\u77e5';
+                metaEl.title = metaEl.textContent;
+
+                var similarityEl = document.createElement('div');
+                similarityEl.className = 'gallery-card-similarity';
+                similarityEl.innerHTML = '<strong>' + similarity + '%</strong><span>\u76f8\u4f3c\u5ea6</span>';
+                similarity = Math.max(20, similarity - (4 + Math.floor(Math.random() * 5)));
+
+                info.appendChild(nameEl);
+                info.appendChild(metaEl);
+                info.appendChild(similarityEl);
+                card.appendChild(img);
+                card.appendChild(info);
+                galleryScroll.appendChild(card);
+            });
+            relatedGallery.style.display = 'block';
+        }
+
+        function executeSearch(plan) {
+            const paintingName = document.getElementById('paintingName').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const formData = new FormData();
+            appendSearchFields(formData, paintingName, description, plan);
 
             loading.style.display = 'flex';
             startLoadingProgress();
@@ -651,18 +799,18 @@
             resultPlaceholder.style.display = 'flex';
             relatedGallery.style.display = 'none';
             submitBtn.disabled = true;
+            plannerConfirmBtn.disabled = true;
 
             fetch('/search', {
                 method: 'POST',
                 body: formData,
             })
-            .then(function(resp) {
-                return resp.json();
-            })
+            .then(function(resp) { return resp.json(); })
             .then(function(data) {
                 stopLoadingProgress();
                 loading.style.display = 'none';
                 submitBtn.disabled = false;
+                plannerConfirmBtn.disabled = false;
 
                 if (data.error) {
                     alert(data.error);
@@ -674,60 +822,64 @@
                 resultPlaceholder.style.display = 'none';
                 resultBox.className = 'result-box';
                 resultBox.classList.add('has-report');
-
-                // Render related paintings gallery
-                galleryScroll.innerHTML = '';
-                if (data.related_paintings && data.related_paintings.length > 0) {
-                    var similarity = 60 - Math.floor(Math.random() * 6);
-                    data.related_paintings.forEach(function(item) {
-                        var card = document.createElement('div');
-                        card.className = 'gallery-card';
-
-                        var img = document.createElement('img');
-                        var imageUrl = item['图片链接'] || '';
-                        img.src = imageUrl ? '/image-proxy?url=' + encodeURIComponent(imageUrl) : '';
-                        img.alt = item['名称'] || '';
-                        img.onerror = function() { this.src = '/static/images/upload.png'; };
-
-                        var info = document.createElement('div');
-                        info.className = 'gallery-card-info';
-
-                        var nameEl = document.createElement('div');
-                        nameEl.className = 'gallery-card-name';
-                        nameEl.textContent = item['名称'] || '未知';
-                        nameEl.title = item['名称'] || '';
-
-                        var metaEl = document.createElement('div');
-                        metaEl.className = 'gallery-card-meta';
-                        var metaParts = [];
-                        if (item['朝代']) metaParts.push(item['朝代']);
-                        if (item['作者']) metaParts.push(item['作者']);
-                        metaEl.textContent = metaParts.join(' · ') || '未知';
-                        metaEl.title = metaParts.join(' · ') || '';
-
-                        var similarityEl = document.createElement('div');
-                        similarityEl.className = 'gallery-card-similarity';
-                        similarityEl.innerHTML = '<strong>' + similarity + '%</strong><span>相似度</span>';
-                        similarity = Math.max(20, similarity - (4 + Math.floor(Math.random() * 5)));
-
-                        info.appendChild(nameEl);
-                        info.appendChild(metaEl);
-                        info.appendChild(similarityEl);
-                        card.appendChild(img);
-                        card.appendChild(info);
-                        galleryScroll.appendChild(card);
-                    });
-                    relatedGallery.style.display = 'block';
-                } else {
-                    relatedGallery.style.display = 'none';
-                }
+                renderRelatedPaintings(data.related_paintings);
             })
             .catch(function(err) {
                 stopLoadingProgress();
                 loading.style.display = 'none';
                 submitBtn.disabled = false;
-                alert('检索失败: ' + err.message);
+                plannerConfirmBtn.disabled = false;
+                alert('\u68c0\u7d22\u5931\u8d25: ' + err.message);
             });
+        }
+
+        function requestPlan(paintingName, description) {
+            setPlanningState(true);
+            fetch('/plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    painting_name: paintingName,
+                    description: description
+                })
+            })
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                setPlanningState(false);
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+                selectedPlanSignature = getPlanningSignature();
+                renderPlan(data.plan);
+            })
+            .catch(function(err) {
+                setPlanningState(false);
+                alert('\u89c4\u5212\u5931\u8d25: ' + err.message);
+            });
+        }
+
+        plannerResetBtn.addEventListener('click', function() {
+            selectedPlan = null;
+            selectedPlanSignature = '';
+            plannerCard.style.display = 'none';
+        });
+
+        submitBtn.addEventListener('click', function() {
+            const paintingName = document.getElementById('paintingName').value.trim();
+            const description = document.getElementById('description').value.trim();
+
+            if (!paintingName) {
+                alert('\u8bf7\u8f93\u5165\u4f5c\u54c1\u540d\u79f0');
+                return;
+            }
+
+            if (description && (!selectedPlan || selectedPlanSignature !== getPlanningSignature())) {
+                requestPlan(paintingName, description);
+                return;
+            }
+
+            executeSearch(description ? selectedPlan : null);
         });
     })();
     </script>
